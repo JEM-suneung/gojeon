@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>2026 EBS 고전시가 정리 (비공개)</title>
+  <style>
+    html,body{height:100%;margin:0;font-family:"Noto Sans KR",sans-serif;background:#f6f7f8;color:#222}
+    .wrap{display:flex;flex-direction:column;height:100%;align-items:center;justify-content:center;gap:18px;padding:24px;box-sizing:border-box}
+    .box{background:#fff;border-radius:12px;padding:22px 20px;box-shadow:0 6px 18px rgba(0,0,0,.06);max-width:520px;width:100%;text-align:center}
+    input[type=password]{width:100%;padding:12px 14px;font-size:16px;border:1px solid #ddd;border-radius:8px;box-sizing:border-box}
+    button{margin-top:12px;padding:10px 14px;border-radius:8px;border:none;background:#ff8a4b;color:#fff;cursor:pointer;font-weight:700}
+    .note{font-size:13px;color:#666;margin-top:8px;line-height:1.5}
+    .small{font-size:12px;color:#999;margin-top:6px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="box" id="loginBox">
+      <h3>비밀번호를 입력하세요</h3>
+      <p class="note">결제자 전용 자료입니다. 올바른 비밀번호를 입력하면 페이지로 이동합니다.</p>
+      <input id="pw" type="password" placeholder="비밀번호" autocomplete="off" />
+      <button id="go">확인</button>
+      <p class="small">※ 비공개 계정이거나 DM 미수신 시 링크 수신에 문제가 있을 수 있습니다.</p>
+    </div>
+    <div id="msg" style="display:none;text-align:center;width:100%;max-width:520px;">
+      <div class="box">
+        <h4>확인 중입니다…</h4>
+        <p class="note">잠시만 기다려 주세요.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // === 설정 (여기만 수정) ===
+    const NOTION_URL = "https://scratched-hellebore-de1.notion.site/2026-EBS-2579a0ced353807dad08cb571ab29f7b";
+    // SHA-256 해시 목록 (너가 준 비밀번호들: 0911,0811,... 의 SHA-256)
+    const VALID_HASHES = [
+      "bdc9fc73f65aece77761e33bcb3bc5571a2d06d8185d5f403f0442dffb0c3cf3",
+      "7ef45737ddac485934ae911a6da811525324409b94e89cb6c67b066d7aaef772",
+      "b3cddf7a103bb3a88721cb2c7d2b7cb8833b7a95d0a5dc00f3e28e02a99be5b7",
+      "a2ce0d31c0cc004975216cd3f7339d949d29bc93e283ddfa64f763c827786cfd",
+      "034c5253b305b3105104304670429ff4cf6a502d5732ecef2f511f0582a04584",
+      "d20bdc364b3d7dfdcd81be5a3fd192d0f513fa79e92463bf0ed9efd2f46c243b",
+      "6d0cefe4c0ded1cd8ff2da4e69475dc5b83c7defea8f182200c5a3c18f2a0d46",
+      "d852329eb1f82209e4c83c7a843552d9ee080716765cc96560189a2e982bef5a"
+    ];
+    // ===========================
+
+    // helper: 입력값을 SHA-256 hex로 계산 (브라우저 Web Crypto)
+    async function sha256hex(str){
+      const enc = new TextEncoder().encode(str);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', enc);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      return hashArray.map(b => b.toString(16).padStart(2,'0')).join('');
+    }
+
+    const pwInput = document.getElementById('pw');
+    const goBtn = document.getElementById('go');
+    const loginBox = document.getElementById('loginBox');
+    const msgBox = document.getElementById('msg');
+
+    async function checkAndRedirect(){
+      const v = pwInput.value.trim();
+      if(!v){ alert("비밀번호를 입력해주세요."); pwInput.focus(); return; }
+      // UI 전환
+      loginBox.style.display = 'none';
+      msgBox.style.display = 'block';
+      try {
+        const h = await sha256hex(v);
+        // 비교 (대소문자 구분 없이)
+        const ok = VALID_HASHES.includes(h.toLowerCase());
+        if(ok){
+          // 성공하면 Notion URL로 이동(리다이렉트)
+          location.href = NOTION_URL;
+        } else {
+          alert("비밀번호가 올바르지 않습니다.");
+          msgBox.style.display = 'none';
+          loginBox.style.display = 'block';
+          pwInput.value = "";
+          pwInput.focus();
+        }
+      } catch(e){
+        console.error(e);
+        alert("오류가 발생했습니다. 다시 시도해주세요.");
+        msgBox.style.display = 'none';
+        loginBox.style.display = 'block';
+      }
+    }
+
+    goBtn.addEventListener('click', checkAndRedirect);
+    pwInput.addEventListener('keydown', e => { if(e.key === 'Enter') checkAndRedirect(); });
+  </script>
+</body>
+</html>
